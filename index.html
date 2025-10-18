@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>An Interactive Guide to Beaujolais & Lyonnais</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals & Burgundy -->
+    <!-- Application Structure Plan: A thematic, single-page dashboard designed for educational exploration. The structure includes an Overview, an interactive deep-dive into the Crus, a Terroir section with switchable views for geology and climate, a filterable Vintage guide, and a final section on Gastronomy. This non-linear structure was chosen to facilitate user-driven learning and comparison, which is more effective than a static report. The centerpiece is the interactive grid of appellations, allowing users to directly compare the nuanced differences between each Cru—a primary goal for any student of this region. -->
+    <!-- Visualization & Content Choices: Report Info -> Appellation characteristics; Goal -> Compare/Inform; Viz -> Interactive cards updating a central detail panel; Interaction -> Click; Justification -> Allows for quick, direct comparison of all 12 AOPs without scrolling or navigating away. Library -> Vanilla JS. Report Info -> Climate data; Goal -> Inform; Viz -> Line Chart; Interaction -> Hover tooltips; Justification -> Provides a clear, standard visualization of seasonal trends. Library -> Chart.js. Report Info -> 20-year vintage analysis; Goal -> Organize/Inform; Viz -> Filterable list grouped by vintage character; Interaction -> Click; Justification -> Organizes two decades of complex data into easily understandable thematic groups (e.g., 'Hot & Dry', 'Classic'). Library -> Vanilla JS. Report Info -> Soil types; Goal -> Relate/Inform; Viz -> HTML/CSS diagram; Interaction -> Static; Justification -> A simple visual aid to connect geology to specific crus without needing complex map graphics. Method -> HTML/CSS with Tailwind. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f7f4;
+            color: #3d3d3d;
+        }
+        .nav-link {
+            transition: color 0.3s ease;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: #8c2d2d;
+        }
+        .cru-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .cru-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .cru-card.selected {
+            border-color: #8c2d2d;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(140, 45, 45, 0.2), 0 2px 4px -1px rgba(140, 45, 45, 0.12);
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 40vh;
+            max-height: 450px;
+        }
+        .vintage-btn {
+            transition: all 0.3s ease;
+        }
+        .vintage-btn.active {
+            background-color: #8c2d2d;
+            color: #fff;
+            border-color: #8c2d2d;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-md sticky top-0 z-50 shadow-sm">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <h1 class="text-xl md:text-2xl font-bold text-gray-800">Beaujolais & Lyonnais</h1>
+            <div class="hidden md:flex space-x-8">
+                <a href="#overview" class="nav-link text-gray-600 font-semibold">Overview</a>
+                <a href="#appellations" class="nav-link text-gray-600 font-semibold">The Appellations</a>
+                <a href="#terroir" class="nav-link text-gray-600 font-semibold">Terroir</a>
+                <a href="#vintages" class="nav-link text-gray-600 font-semibold">Vintages</a>
+                <a href="#gastronomy" class="nav-link text-gray-600 font-semibold">Gastronomy</a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto px-6 py-8 md:py-12">
+        <section id="overview" class="mb-16 scroll-mt-24">
+            <h2 class="text-4xl font-bold text-center mb-4 text-gray-900">An Interactive Guide to a Classic Region</h2>
+            <p class="text-center text-lg max-w-3xl mx-auto text-gray-700">
+                Situated south of Burgundy, the Beaujolais and Lyonnais regions offer a fascinating landscape of wine defined by the Gamay grape and a complex granite-based terroir. This guide provides a data-driven exploration of its appellations, from the light, fruity Beaujolais AOP to the structured, age-worthy Crus.
+            </p>
+            <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-2xl font-bold text-red-800">1 Grape</h3>
+                    <p class="mt-2 text-gray-600">Gamay Noir à Jus Blanc is the undisputed king, accounting for over 98% of plantings and defining the region's character.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-2xl font-bold text-red-800">12 AOPs</h3>
+                    <p class="mt-2 text-gray-600">Explore the hierarchy, from the broad Beaujolais AOP to the ten distinct Crus and the neighboring Coteaux du Lyonnais.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-2xl font-bold text-red-800">2 Main Soils</h3>
+                    <p class="mt-2 text-gray-600">The region is broadly split between the granite and schist soils of the north (home to the Crus) and the clay-limestone of the south.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="appellations" class="mb-16 scroll-mt-24">
+            <div class="text-center mb-12">
+                <h2 class="text-4xl font-bold text-gray-900">The Appellations</h2>
+                <p class="text-lg mt-2 max-w-3xl mx-auto text-gray-700">Beaujolais is a hierarchy of quality and specificity. The 10 Crus represent the pinnacle of Gamay expression. Select an appellation below to see its unique profile, terroir, and key producers.</p>
+            </div>
+            
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 mb-8">
+                <div class="cru-card cursor-pointer p-4 bg-white rounded-lg border-2 border-transparent text-center shadow" data-aop="saint-amour">
+                    <h4 class="font-bold">Saint-Amour</h4>
+                </div>
+                <div class="cru-card cursor-pointer p-4 bg-white rounded-lg border-2 border-transparent text-center shadow" data-aop="julienas">
+                    <h4 class="font-bold">Juliénas</h4>
+                </div>
+                <div class="cru-card cursor-pointer p-4 bg-white rounded-lg border-2 border-transparent text-center shadow" data-aop="chenas">
+                    <h4 class="font-bold">Chénas</h4>
+                </div>
+                <div class="cru-card cursor-pointer p-4 bg-white rounded-lg border-2 border-transparent text-center shadow" data-aop="moulin-a-vent">
+                    <h4 class="font-bold">Moulin-à-Vent</h4>
+                </div>
+                <div class="cru-card cursor-pointer p-4 bg-white rounded-lg border-2 border-transparent text-center shadow" data-aop="fleurie">
+                    <h4 class="font-bold">Fleurie</h4>
+                </div>
+                <div class="cru-card cursor-pointer p-4 bg-white rounded-lg border-2 border-transparent text-center shadow" data-aop="chiroubles">
+                    <h4 class="font-bold">Chiroubles</h4>
+                </div>
+                <div class="cru-card cursor-pointer p-4 bg-white rounded-lg border-2 border-transparent text-center shadow" data-aop="morgon">
+                    <h4 class="font-bold">Morgon</h4>
+                </div>
+                <div class="cru-card cursor-pointer p-4 bg-white rounded-lg border-2 border-transparent text-center shadow" data-aop="regnie">
+                    <h4 class="font-bold">Régnié</h4>
+                </div>
+                <div class="cru-card cursor-pointer p-4 bg-white rounded-lg border-2 border-transparent text-center shadow" data-aop="cote-de-brouilly">
+                    <h4 class="font-bold">Côte de Brouilly</h4>
+                </div>
+                 <div class="cru-card cursor-pointer p-4 bg-white rounded-lg border-2 border-transparent text-center shadow" data-aop="brouilly">
+                    <h4 class="font-bold">Brouilly</h4>
+                </div>
+                <div class="cru-card cursor-pointer p-4 bg-white rounded-lg border-2 border-transparent text-center shadow" data-aop="beaujolais">
+                    <h4 class="font-bold">Beaujolais</h4>
+                </div>
+                 <div class="cru-card cursor-pointer p-4 bg-white rounded-lg border-2 border-transparent text-center shadow" data-aop="lyonnais">
+                    <h4 class="font-bold">Coteaux du Lyonnais</h4>
+                </div>
+            </div>
+
+            <div id="aop-details" class="bg-white p-8 rounded-lg shadow-lg min-h-[400px] transition-opacity duration-500">
+                <div id="aop-placeholder" class="text-center flex flex-col justify-center items-center h-full">
+                    <p class="text-2xl text-gray-500">Select an Appellation to explore.</p>
+                </div>
+                <div id="aop-content" class="hidden">
+                    <h3 id="aop-title" class="text-3xl font-bold text-red-800 mb-4"></h3>
+                    <p id="aop-description" class="text-lg mb-6"></p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <h5 class="font-bold text-lg mb-2">Key Profile</h5>
+                            <ul class="list-disc list-inside space-y-1">
+                                <li id="aop-style"></li>
+                                <li id="aop-soil"></li>
+                                <li id="aop-aging"></li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h5 class="font-bold text-lg mb-2">Benchmark Producers</h5>
+                            <p id="aop-producers" class="text-gray-700"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="terroir" class="mb-16 scroll-mt-24">
+            <div class="text-center mb-12">
+                <h2 class="text-4xl font-bold text-gray-900">Geology & Climate</h2>
+                <p class="text-lg mt-2 max-w-3xl mx-auto text-gray-700">The identity of Beaujolais wine is intrinsically linked to its soils and climate. The northern Crus are planted on ancient granite and schist, while the south is dominated by clay. This section visualizes these critical environmental factors.</p>
+            </div>
+
+            <div class="bg-white p-8 rounded-lg shadow-lg">
+                <div class="mb-8">
+                     <div class="text-center">
+                        <h3 class="text-2xl font-bold text-gray-800">Geological Divide</h3>
+                        <p class="text-gray-600 mt-2">A simplified view of the primary soil types across the Beaujolais Crus.</p>
+                    </div>
+                    <div class="mt-6 p-4 border rounded-lg bg-stone-50">
+                        <div class="flex flex-col md:flex-row justify-around text-center gap-4">
+                            <div class="flex-1 p-3">
+                                <h4 class="font-bold text-lg border-b-2 border-pink-400 pb-2">Pink Granite & Sand</h4>
+                                <p class="mt-2 text-sm">Contributes to floral, aromatic, and elegant wines.</p>
+                                <p class="mt-2 font-semibold">Fleurie, Chiroubles, Régnié</p>
+                            </div>
+                            <div class="flex-1 p-3">
+                                <h4 class="font-bold text-lg border-b-2 border-slate-500 pb-2">Decomposed Schist & Manganese</h4>
+                                <p class="mt-2 text-sm">Yields structured, powerful, and age-worthy wines.</p>
+                                <p class="mt-2 font-semibold">Morgon, Moulin-à-Vent, Côte de Brouilly</p>
+                            </div>
+                             <div class="flex-1 p-3">
+                                <h4 class="font-bold text-lg border-b-2 border-stone-600 pb-2">Clay & Limestone</h4>
+                                <p class="mt-2 text-sm">Produces lighter, fruit-forward wines for early consumption.</p>
+                                <p class="mt-2 font-semibold">Beaujolais / Beaujolais-Villages</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="text-center mb-6">
+                        <h3 class="text-2xl font-bold text-gray-800">Regional Climate Profile</h3>
+                         <p class="text-gray-600 mt-2">30-year averages showcasing a semi-continental climate. Key risks include spring frost and summer hail.</p>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="climateChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="vintages" class="mb-16 scroll-mt-24">
+            <div class="text-center mb-12">
+                <h2 class="text-4xl font-bold text-gray-900">A 20-Year Vintage Guide</h2>
+                <p class="text-lg mt-2 max-w-3xl mx-auto text-gray-700">Vintage quality in Beaujolais is highly dependent on weather during the growing season. Use the filters below to explore vintages based on their defining characteristics, from hot and ripe to classic and cool.</p>
+            </div>
+            
+            <div class="flex flex-wrap justify-center gap-2 md:gap-4 mb-8">
+                <button class="vintage-btn active px-4 py-2 border-2 rounded-full font-semibold" data-filter="all">All Vintages</button>
+                <button class="vintage-btn px-4 py-2 border-2 rounded-full font-semibold" data-filter="hot">Hot & Dry</button>
+                <button class="vintage-btn px-4 py-2 border-2 rounded-full font-semibold" data-filter="classic">Classic & Balanced</button>
+                <button class="vintage-btn px-4 py-2 border-2 rounded-full font-semibold" data-filter="cool">Cool & Wet</button>
+            </div>
+
+            <div id="vintage-list" class="space-y-4">
+            </div>
+        </section>
+
+        <section id="gastronomy" class="scroll-mt-24">
+            <div class="text-center mb-12">
+                <h2 class="text-4xl font-bold text-gray-900">Cuisine & Culture</h2>
+                <p class="text-lg mt-2 max-w-3xl mx-auto text-gray-700">The wines of Beaujolais and the cuisine of Lyon are intrinsically linked. This is the heart of French "Bistronomie," where high-quality ingredients are prepared with rustic simplicity.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="bg-white p-8 rounded-lg shadow-lg">
+                    <h3 class="text-2xl font-bold mb-4">Iconic Local Dishes</h3>
+                    <ul class="space-y-4">
+                        <li><strong class="text-red-800">Saucisson de Lyon:</strong> A thick, cured sausage, often cooked in red wine with potatoes. Pairs perfectly with a structured Morgon.</li>
+                        <li><strong class="text-red-800">Coq au Vin:</strong> Traditionally made with the local wine, this chicken stew is a classic pairing for a robust Juliénas or Moulin-à-Vent.</li>
+                        <li><strong class="text-red-800">Quenelle de Brochet:</strong> A light, airy fish dumpling, typically served with a crayfish sauce. Excellent with a Beaujolais Blanc or a light Fleurie.</li>
+                        <li><strong class="text-red-800">Salade Lyonnaise:</strong> A frisée salad with bacon lardons, croutons, and a poached egg. A simple Beaujolais-Villages is a classic match.</li>
+                        <li><strong class="text-red-800">Andouillette:</strong> A coarse-grained sausage made from pork chitterlings. Its strong flavor calls for a rustic Brouilly.</li>
+                    </ul>
+                </div>
+                 <div class="bg-white p-8 rounded-lg shadow-lg">
+                    <h3 class="text-2xl font-bold mb-4">Other Regional Beverages</h3>
+                    <ul class="space-y-4">
+                        <li><strong class="text-red-800">Beaujolais Blanc:</strong> A small production of white wine, primarily from Chardonnay, offering notes of stone fruit and white flowers with brisk acidity.</li>
+                        <li><strong class="text-red-800">Beaujolais Rosé:</strong> Made from Gamay, these are typically dry, refreshing rosés with red berry fruit flavors, perfect for summer.</li>
+                        <li><strong class="text-red-800">Marc de Beaujolais:</strong> A pomace brandy distilled from the skins and seeds left after pressing. A potent digestif with rustic character.</li>
+                         <li><strong class="text-red-800">Crémant de Bourgogne:</strong> While technically Burgundy, sparkling wine production using the traditional method is common in the area, often using Chardonnay and Pinot Noir.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-gray-800 text-white mt-16">
+        <div class="container mx-auto px-6 py-4 text-center">
+            <p>&copy; 2025 Beaujolais & Lyonnais Educational Portal. </p>
+            <p class="text-sm text-gray-400 mt-1">Data synthesized from INAO, Inter Beaujolais, and other official sources for academic purposes.</p>
+        </div>
+    </footer>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const aopData = {
+                'saint-amour': {
+                    title: 'Saint-Amour AOP',
+                    description: 'The most northerly Cru, known for two styles: a lighter, floral version for early drinking, and a more structured, spicy style capable of aging.',
+                    style: 'Elegant, fruity, notes of kirsch and spice.',
+                    soil: 'Granite, clay, and schist.',
+                    aging: 'Typically 3-5 years, longer for structured examples.',
+                    producers: 'Domaine des Billards, Domaine du Paradis, Jean-Paul Brun.'
+                },
+                'julienas': {
+                    title: 'Juliénas AOP',
+                    description: 'Named after Julius Caesar, this Cru produces sturdy, rich wines with deep color and tannins that benefit from cellaring.',
+                    style: 'Rich, spicy, with notes of peony, redcurrant, and cinnamon.',
+                    soil: 'Granite, schist, and clay.',
+                    aging: 'Can age well for 5-10 years.',
+                    producers: 'Domaine Manciat-Poncet, Georges Descombes, Domaine Chapel.'
+                },
+                'chenas': {
+                    title: 'Chénas AOP',
+                    description: 'The smallest of the Crus, Chénas produces wines known for their floral bouquet and a "cellar-worthy" tannic structure that softens over time.',
+                    style: 'Generous, with notes of rose, iris, and black cherry; silky tannins.',
+                    soil: 'Pink granite with quartz.',
+                    aging: 'Excellent aging potential, often 10+ years.',
+                    producers: 'Domaine Piron, Domaine Thillardon, Paul-Henri Thillardon.'
+                },
+                'moulin-a-vent': {
+                    title: 'Moulin-à-Vent AOP',
+                    description: 'Often considered the "King of Beaujolais," these are the most powerful, tannic, and age-worthy wines of the region, often compared to Burgundy.',
+                    style: 'Complex, structured, with notes of violet, ripe cherry, and truffle with age.',
+                    soil: 'Pink granite with high manganese content.',
+                    aging: 'Exceptional, 10-20 years is not uncommon.',
+                    producers: 'Château du Moulin-à-Vent, Thibault Liger-Belair, Richard Rottiers.'
+                },
+                'fleurie': {
+                    title: 'Fleurie AOP',
+                    description: 'Considered the "Queen of Beaujolais," Fleurie is celebrated for its elegance, aromatic finesse, and silky texture.',
+                    style: 'Feminine, floral (violet, rose), with notes of iris and red berries.',
+                    soil: 'Pink granite, coarse-grained.',
+                    aging: 'Typically enjoyed young but can age for 5-8 years.',
+                    producers: 'Domaine de la Grand\'Cour (Dutraive), Yvon Métras, Clos de la Roilette.'
+                },
+                'chiroubles': {
+                    title: 'Chiroubles AOP',
+                    description: 'The highest altitude Cru, producing light-bodied, fragrant wines that are often the first of the Crus to be ready to drink.',
+                    style: 'Silky, aromatic, with notes of peony, lily-of-the-valley, and raspberry.',
+                    soil: 'Porous sandy pink granite.',
+                    aging: 'Best consumed within 3-4 years.',
+                    producers: 'Damien Coquelet, Daniel Bouland, Domaine de la Grosse Pierre.'
+                },
+                'morgon': {
+                    title: 'Morgon AOP',
+                    description: 'A powerhouse Cru known for its dense, powerful wines that have a unique ability to age and develop earthy, Burgundian characteristics.',
+                    style: 'Structured, fleshy, with notes of ripe cherry, plum, and a distinct schist minerality.',
+                    soil: 'Decomposed schist and iron oxide, known as "roches pourries".',
+                    aging: 'Excellent potential, often best after 5 years and can last 15+.',
+                    producers: 'Marcel Lapierre, Jean Foillard, Guy Breton, Jean-Paul Thévenet.'
+                },
+                'regnie': {
+                    title: 'Régnié AOP',
+                    description: 'The most recent Cru (established 1988), Régnié offers supple, aromatic wines that are typically ready to drink young but have good structure.',
+                    style: 'Aromatic, supple, with notes of raspberry, redcurrant, and a spicy finish.',
+                    soil: 'Pink granite.',
+                    aging: 'Enjoy within 5 years.',
+                    producers: 'Julien Sunier, Antoine Sunier, Guy Breton.'
+                },
+                'cote-de-brouilly': {
+                    title: 'Côte de Brouilly AOP',
+                    description: 'Grown on the slopes of the extinct volcano Mont Brouilly, these wines are more concentrated and structured than their Brouilly counterparts.',
+                    style: 'Concentrated, elegant, with notes of fresh grape and iris.',
+                    soil: 'Blue volcanic stone (diorite) and schist.',
+                    aging: 'Good for 5-10 years.',
+                    producers: 'Château Thivin, Domaine de la Voûte des Crozes, Pierre-Alexandre.'
+                },
+                'brouilly': {
+                    title: 'Brouilly AOP',
+                    description: 'The largest and most southerly Cru, offering approachable, fruit-forward wines that are perfect introductions to the world of Cru Beaujolais.',
+                    style: 'Fruity, supple, with notes of plum, red berries, and peach.',
+                    soil: 'Varied, including granite, clay, and limestone.',
+                    aging: 'Best consumed within 3-5 years.',
+                    producers: 'Domaine de la Pierre Bleue, Jean-Claude Lapalu, Château de la Chaize.'
+                },
+                 'beaujolais': {
+                    title: 'Beaujolais / Beaujolais-Villages AOP',
+                    description: 'These form the base of the quality pyramid. Beaujolais AOP is light and fruity, often made with carbonic maceration for early drinking. Beaujolais-Villages AOP, from 38 designated villages in the north, offers more structure and complexity.',
+                    style: 'Fresh, fruity (raspberry, cherry), often with notes of banana from carbonic maceration.',
+                    soil: 'Primarily clay and limestone in the south (Beaujolais AOP), granite in the north (Villages).',
+                    aging: 'Best within 1-2 years.',
+                    producers: 'Joseph Drouhin, Louis Jadot, numerous quality cooperatives.'
+                },
+                'lyonnais': {
+                    title: 'Coteaux du Lyonnais AOP',
+                    description: 'Located just west of Lyon, this appellation produces light, easy-drinking red wines from Gamay, similar in style to Beaujolais AOP, and crisp, dry whites from Chardonnay and Aligoté.',
+                    style: 'Reds are fruity and fresh; whites are crisp with citrus notes.',
+                    soil: 'Granitic and metamorphic soils.',
+                    aging: 'Drink young, within 1-2 years.',
+                    producers: 'Domaine de la Petite Gallée, Domaine de Prapin.'
+                }
+            };
+
+            const vintageData = [
+                { year: 2023, rating: 'Good', type: 'classic', note: 'A warm year, but with timely rains. Balanced wines with good fruit and freshness.' },
+                { year: 2022, rating: 'Excellent', type: 'hot', note: 'Hot and dry, but without the extremes of 2003. Concentrated, ripe, and structured wines for aging.' },
+                { year: 2021, rating: 'Fair', type: 'cool', note: 'A challenging, cool, and damp vintage with frost and mildew pressure. Lighter wines for early drinking.' },
+                { year: 2020, rating: 'Excellent', type: 'hot', note: 'Another warm, dry vintage producing rich, concentrated, and age-worthy wines.' },
+                { year: 2019, rating: 'Good', type: 'classic', note: 'A vintage of contrasts with frost and heat. Lower yields, but very good quality for top producers.' },
+                { year: 2018, rating: 'Excellent', type: 'hot', note: 'A generous, ripe, and powerful vintage. Big wines with lots of fruit.' },
+                { year: 2017, rating: 'Good', type: 'hot', note: 'A hot year marked by hail in some areas. Concentrated wines, but can lack acidity.' },
+                { year: 2016, rating: 'Good', type: 'classic', note: 'A difficult start with hail and frost, but a great finish. Classic, balanced wines.' },
+                { year: 2015, rating: 'Excellent', type: 'hot', note: 'A benchmark hot vintage. Ripe, powerful, and structured wines for the long haul.' },
+                { year: 2014, rating: 'Good', type: 'classic', note: 'A classic, elegant vintage with bright acidity and pure fruit. Very food-friendly.' },
+                { year: 2013, rating: 'Fair', type: 'cool', note: 'A cool, late harvest. High acidity, lean wines.' },
+                { year: 2012, rating: 'Fair', type: 'cool', note: 'A small crop due to hail and poor flowering. Variable quality.' },
+                { year: 2011, rating: 'Excellent', type: 'classic', note: 'A warm spring and cool summer led to aromatic, balanced, and age-worthy wines.' },
+                { year: 2010, rating: 'Excellent', type: 'classic', note: 'A cool but dry year. Classic, structured, and long-lived wines with great acidity.' },
+                { year: 2009, rating: 'Excellent', type: 'hot', note: 'A very ripe, generous, and powerful vintage similar to 2015.' },
+                { year: 2008, rating: 'Fair', type: 'cool', note: 'A challenging, cool year. Light wines for early drinking.' },
+                { year: 2007, rating: 'Fair', type: 'cool', note: 'Another cool, difficult vintage with high acidity.' },
+                { year: 2006, rating: 'Good', type: 'classic', note: 'A mixed bag, but good producers made charming, balanced wines.' },
+                { year: 2005, rating: 'Excellent', type: 'classic', note: 'A benchmark of balance and structure. Perfect ripeness and acidity for aging.' },
+                { year: 2004, rating: 'Good', type: 'classic', note: 'A large, healthy crop. Classic, lighter-styled wines.' },
+                { year: 2003, rating: 'Good', type: 'hot', note: 'The infamous heatwave vintage. Very ripe, atypical wines, some over the top.' },
+            ];
+
+            const cruCards = document.querySelectorAll('.cru-card');
+            const aopDetails = document.getElementById('aop-details');
+            const aopPlaceholder = document.getElementById('aop-placeholder');
+            const aopContent = document.getElementById('aop-content');
+            
+            const aopTitle = document.getElementById('aop-title');
+            const aopDescription = document.getElementById('aop-description');
+            const aopStyle = document.getElementById('aop-style');
+            const aopSoil = document.getElementById('aop-soil');
+            const aopAging = document.getElementById('aop-aging');
+            const aopProducers = document.getElementById('aop-producers');
+            
+            let selectedAOP = null;
+
+            cruCards.forEach(card => {
+                card.addEventListener('click', () => {
+                    const aop = card.dataset.aop;
+                    if (selectedAOP === aop) return;
+
+                    selectedAOP = aop;
+                    
+                    cruCards.forEach(c => c.classList.remove('selected'));
+                    card.classList.add('selected');
+
+                    const data = aopData[aop];
+                    
+                    aopTitle.textContent = data.title;
+                    aopDescription.textContent = data.description;
+                    aopStyle.textContent = `Style: ${data.style}`;
+                    aopSoil.textContent = `Primary Soil: ${data.soil}`;
+                    aopAging.textContent = `Aging Potential: ${data.aging}`;
+                    aopProducers.textContent = data.producers;
+
+                    aopPlaceholder.classList.add('hidden');
+                    aopContent.classList.remove('hidden');
+                    aopDetails.style.opacity = 0;
+                    setTimeout(() => { aopDetails.style.opacity = 1; }, 10);
+                });
+            });
+
+            const climateCtx = document.getElementById('climateChart').getContext('2d');
+            const climateChart = new Chart(climateCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                    datasets: [{
+                        label: 'Avg. High Temp (°C)',
+                        data: [6, 8, 13, 16, 20, 24, 27, 26, 22, 17, 10, 7],
+                        borderColor: 'rgba(220, 38, 38, 1)',
+                        backgroundColor: 'rgba(220, 38, 38, 0.2)',
+                        yAxisID: 'y_temp',
+                        tension: 0.3
+                    }, {
+                        label: 'Avg. Precipitation (mm)',
+                        data: [50, 45, 50, 65, 80, 75, 70, 70, 75, 85, 80, 60],
+                        borderColor: 'rgba(59, 130, 246, 1)',
+                        backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                        type: 'bar',
+                        yAxisID: 'y_precip'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y_temp: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: {
+                                display: true,
+                                text: 'Temperature (°C)'
+                            }
+                        },
+                        y_precip: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                             title: {
+                                display: true,
+                                text: 'Precipitation (mm)'
+                            },
+                            grid: {
+                                drawOnChartArea: false,
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    }
+                }
+            });
+
+            const vintageList = document.getElementById('vintage-list');
+            const vintageBtns = document.querySelectorAll('.vintage-btn');
+
+            const ratingColors = {
+                'Excellent': 'bg-green-500',
+                'Good': 'bg-blue-500',
+                'Fair': 'bg-yellow-500',
+                'Poor': 'bg-red-500',
+            };
+
+            function renderVintages(filter) {
+                vintageList.innerHTML = '';
+                const filteredData = filter === 'all' ? vintageData : vintageData.filter(v => v.type === filter);
+                
+                filteredData.forEach(v => {
+                    const div = document.createElement('div');
+                    div.className = `vintage-item bg-white p-4 rounded-lg shadow flex items-center gap-4 ${v.type}`;
+                    div.innerHTML = `
+                        <div class="flex-shrink-0 text-center w-24">
+                            <h4 class="text-xl font-bold">${v.year}</h4>
+                            <div class="flex items-center justify-center gap-1 mt-1">
+                                <span class="w-4 h-4 rounded-full ${ratingColors[v.rating]}"></span>
+                                <span class="text-sm font-semibold">${v.rating}</span>
+                            </div>
+                        </div>
+                        <div class="border-l pl-4">
+                            <p>${v.note}</p>
+                        </div>
+                    `;
+                    vintageList.appendChild(div);
+                });
+            }
+
+            vintageBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    vintageBtns.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    renderVintages(btn.dataset.filter);
+                });
+            });
+
+            renderVintages('all');
+        });
+    </script>
+</body>
+</html>
